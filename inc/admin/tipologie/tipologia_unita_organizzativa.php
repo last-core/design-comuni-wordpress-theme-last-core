@@ -393,6 +393,18 @@ function dci_add_unita_organizzativa_metaboxes()
 
         ),
     ));
+    $cmb_orari->add_field(array(
+        'id'      => $prefix . 'giorni_minimo_anticipo',
+        'name'    => 'Giorni minimi di anticipo per appuntamento',
+        'desc'    => 'Imposta quanti giorni prima è possibile prenotare l\'appuntamento',
+        'type' => 'text_small',
+        'attributes' => array(
+            'placeholder' => '1',
+            'type' => 'number',
+            'min' => '1',
+            'data-p-group' => 1
+        ),
+    ));
     $giorni_chiusura_group = $cmb_orari->add_field(array(
         'id'          => $prefix . 'giorni_chiusura',
         'type'        => 'group',

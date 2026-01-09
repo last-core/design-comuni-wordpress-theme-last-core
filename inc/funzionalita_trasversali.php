@@ -61,7 +61,12 @@ function dci_get_sedi_ufficio(WP_REST_Request $request)
         'post_status' => 'publish',
         'numberposts' => -1,
         'post__in' => $sedi_ids,
-        'order_by' => 'post__in'
+        'order_by' => 'post__in',
+        'meta_query' => array(
+            'relation' => 'OR',
+            array('key' => '_dci_luogo_appuntamenti_attivi', 'value' => 1, 'compare' => '=', 'type' => 'NUMERIC'),
+            array('key' => '_dci_luogo_appuntamenti_attivi', 'compare' => 'NOT EXISTS')
+        )
     ]);
 
     foreach ($sedi as $sede) {
@@ -145,7 +150,7 @@ function dci_get_servizi_featured()
 {
 
     $servizi_ids = array();
-    $servizi_ids = dci_get_option('servizi_evidenziati','servizi');
+    $servizi_ids = dci_get_option('servizi_evidenziati', 'servizi');
     $servizi = array();
     if (!empty($servizi_ids)) {
         $servizi = get_posts([
@@ -195,11 +200,15 @@ function dci_get_prenotazioni_date(WP_REST_Request $request)
         return array_merge($p, $v['_dci_unita_organizzativa_giorni_apertura']);
     }, array()) : [];
     $giorni_chiusura = dci_get_meta("giorni_chiusura", '_dci_unita_organizzativa_', $office_id);
+    $giorni_minimo_anticipo = dci_get_meta("giorni_minimo_anticipo", '_dci_unita_organizzativa_', $office_id);
+    $giorni_minimo_anticipo = is_numeric($giorni_minimo_anticipo) ? $giorni_minimo_anticipo : 1;
     $giorni_chiusura = is_array($giorni_chiusura) ? array_map(function ($a) {
         return $a['giorno_chiusura'];
     }, $giorni_chiusura) : [];
-    $cur_month = date('m');
-    $start_date = $cur_month == $month ? date('d') : '01';
+    $_start_date = new DateTime();
+    $_start_date->add(new DateInterval('P' . $giorni_minimo_anticipo . 'D'));
+    $cur_month = date('m', $_start_date->getTimestamp());
+    $start_date = $cur_month == $month ? date('d', $_start_date->getTimestamp()) : '01';
 
     if ($cur_month <= $month) {
         $year = intval(date('Y'));
@@ -320,7 +329,7 @@ function dci_get_prenotazioni_orari(WP_REST_Request $request)
     foreach ($datesP as $i => $date) {
         $d = $date->format('Y-m-d\TH:i');
         $offset = $count === 0 ? 0 : $count - 1;
-        if (isset($res[ $offset + $i - 1]) && $i !== 0) {
+        if (isset($res[$offset + $i - 1]) && $i !== 0) {
             $res[$offset + $i - 1]['end_time'] = $d;
         }
         if (isset($prenotazioni_selected[$d]) && $prenotazioni_selected[$d] >= $max_per_appuntamento) continue;
@@ -649,7 +658,7 @@ function dci_save_appuntamento()
 
     $email_assistenza = dci_get_option('email_assistenza', 'assistenza');
     $body_user = "Gentile {$params['surname']} {$params['name']} il suo appuntamento è confermato per {$startDateF}.";
-    if($testo_email) {
+    if ($testo_email) {
         $body_user .= "<br>";
         $body_user .= $testo_email;
     }

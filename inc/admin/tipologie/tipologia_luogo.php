@@ -243,8 +243,8 @@ function dci_add_luogo_metaboxes()
         'show_in_rest' => false
     ));
 
-    $cmb_servizi->add_field( array(
-        'name'    => __( 'Istituto con mensa', 'design_comuni_italia' ),
+    $cmb_servizi->add_field(array(
+        'name'    => __('Istituto con mensa', 'design_comuni_italia'),
         'id'      => $prefix . 'presenza_mensa',
         'type'    => 'radio',
         'options' => array(
@@ -252,7 +252,7 @@ function dci_add_luogo_metaboxes()
             1 => 'Sì',
         ),
         'show_in_rest' => WP_REST_Server::READABLE
-    ) );
+    ));
 
     //MODALITA' DI ACCESSO
     $cmb_accesso = new_cmb2_box(array(
@@ -396,6 +396,17 @@ function dci_add_luogo_metaboxes()
             'textarea_rows' => 10, // rows="..."
             'teeny' => false, // output the minimal editor config used in Press This
         ),
+    ));
+
+    $cmb_orari->add_field(array(
+        'id'      => $prefix . 'appuntamenti_attivi',
+        'name'    => __('Servizio appuntamenti attivo', 'design_comuni_italia'),
+        'type'    => 'radio',
+        'options' => array(
+            0 => 'No',
+            1 => 'Sì',
+        ),
+        'show_in_rest' => WP_REST_Server::READABLE
     ));
 
     //CONTATTI
