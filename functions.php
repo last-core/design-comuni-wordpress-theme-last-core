@@ -203,26 +203,7 @@ function dci_scripts()
     } else {
         wp_enqueue_script('dci-boostrap-italia-min-js', get_template_directory_uri() . '/assets/js/bootstrap-italia.bundle.min.js', array(), false, true);
     }
-    //load Alpinejs latest js if exists in node_modules
-    if (file_exists(dirname(__FILE__) . DIRECTORY_SEPARATOR . '/node_modules/alpinejs/dist/cdn.min.js')) {
-        wp_print_script_tag(
-            array(
-                'id' => 'alpine-min-js',
-                'src' => esc_url(get_template_directory_uri() . '/node_modules/alpinejs/dist/cdn.min.js'),
-                array(),
-                'defer' => true,
-            )
-        );
-    } else {
-        wp_print_script_tag(
-            array(
-                'id' => 'alpine-min-js',
-                'src' => esc_url(get_template_directory_uri() . '/assets/js/alpinejs/cdn.min.js'),
-                array(),
-                'defer' => true,
-            )
-        );
-    }
+    wp_enqueue_script('alpine-min-js', get_template_directory_uri() . '/assets/js/alpinejs/cdn.min.js', array(), null, array( 'strategy' => 'defer', ));
     wp_enqueue_script('dci-comuni', get_template_directory_uri() . '/assets/js/comuni.js', array(), false, true);
     wp_add_inline_script('dci-comuni', 'window.wpRestApi = "' . get_rest_url() . '"', 'before');
 
