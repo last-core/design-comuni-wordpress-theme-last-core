@@ -183,11 +183,11 @@ add_filter( 'manage_rating_posts_columns', 'dci_filter_rating_columns' );
 function dci_manage_rating_posts_custom_column( $column, $post_id ) {
 
     if ( 'risposta_multipla' === $column ) {
-        echo  get_post_meta($post_id, '_dci_rating_risposta_chiusa', true );
+        echo esc_html(get_post_meta($post_id, '_dci_rating_risposta_chiusa', true));
     }
 
    if ( 'risposta_aperta' === $column ) {
-        echo  get_post_meta($post_id, '_dci_rating_risposta_aperta', true );
+        echo esc_html(get_post_meta($post_id, '_dci_rating_risposta_aperta', true));
     }
 
 }

@@ -174,23 +174,23 @@ function dci_manage_richiesta_assistenza_posts_custom_column( $column, $post_id 
     if ( 'richiedente' === $column ) {
        $nome = get_post_meta($post_id, '_dci_richiesta_assistenza_nome', true );
        $cognome =  get_post_meta($post_id, '_dci_richiesta_assistenza_cognome', true );
-       echo  $cognome.' '.$nome;
+       echo esc_html($cognome . ' ' . $nome);
     }
 
     if ( 'email' === $column ) {
-        echo  get_post_meta($post_id, '_dci_richiesta_assistenza_email', true );
+        echo esc_html(get_post_meta($post_id, '_dci_richiesta_assistenza_email', true));
     }
 
     if ( 'categoria_servizio' === $column ) {
-        echo  get_post_meta($post_id, '_dci_richiesta_assistenza_categoria_servizio', true );
+        echo esc_html(get_post_meta($post_id, '_dci_richiesta_assistenza_categoria_servizio', true));
     }
 
     if ( 'servizio' === $column ) {
-        echo  get_post_meta($post_id, '_dci_richiesta_assistenza_servizio', true );
+        echo esc_html(get_post_meta($post_id, '_dci_richiesta_assistenza_servizio', true));
     }
 
     if ( 'dettagli' === $column ) {
-        echo  get_post_meta($post_id, '_dci_richiesta_assistenza_dettagli', true );
+        echo esc_html(get_post_meta($post_id, '_dci_richiesta_assistenza_dettagli', true));
     }
 
 }

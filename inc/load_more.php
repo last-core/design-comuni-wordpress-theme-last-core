@@ -25,61 +25,120 @@ function load_template_part($template_name, $part_name = null)
 	return $var;
 }
 
+/**
+ * Post type ammessi nel load more (whitelist).
+ */
+function dci_sanitize_load_more_post_types($post_types)
+{
+	$allowed = array(
+		'post', 'page', 'notizia', 'servizio', 'documento_pubblico', 'dataset', 'luogo',
+		'domanda_frequente', 'unita_organizzativa', 'evento', 'persona_pubblica',
+		'progetto_pnrr', 'amm-trasparente'
+	);
+	$post_types = is_array($post_types) ? $post_types : array($post_types);
+	$post_types = array_map(function ($pt) {
+		return is_scalar($pt) ? sanitize_key($pt) : '';
+	}, $post_types);
+	$post_types = array_values(array_intersect($post_types, $allowed));
+	return !empty($post_types) ? $post_types : array('post');
+}
+
+function dci_safe_json_array_from_post($key)
+{
+	if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
+		return array();
+	}
+	$decoded = json_decode(wp_unslash($_POST[$key]), true);
+	return is_array($decoded) ? $decoded : array();
+}
+
+/**
+ * Whitelist dei filtri aggiuntivi: i template passano solo lo slug del termine
+ * di una tassonomia (chiave = nome tassonomia come query var).
+ */
+function dci_sanitize_load_more_additional_filter($filter)
+{
+	$allowed_keys = array(
+		'categorie_servizio',
+		'tipi_doc_albo_pretorio',
+		'tipi_documento',
+		'tipi_evento',
+		'tipi_luogo',
+		'tipi_notizia',
+	);
+	$out = array();
+	if (!is_array($filter)) {
+		return $out;
+	}
+	foreach ($allowed_keys as $key) {
+		if (isset($filter[$key]) && is_scalar($filter[$key])) {
+			$value = sanitize_title((string) $filter[$key]);
+			if ($value !== '') {
+				$out[$key] = $value;
+			}
+		}
+	}
+	return $out;
+}
+
 // load more posts
 add_action("wp_ajax_load_more", "load_more");
 add_action("wp_ajax_nopriv_load_more", "load_more");
 function load_more()
 {
-	global $wp_query, $servizio, $i, $hide_categories;
+	global $servizio, $i, $hide_categories;
 
-	// prepare our arguments for the query
-	$load_card_type = $_POST['load_card_type'];
-	$post_types = json_decode(stripslashes($_POST['post_types']), true);
-	$url_query_params =  json_decode(stripslashes($_POST['query_params']), true);
-	$additional_filter =  json_decode(stripslashes($_POST['additional_filter']), true);
+	$load_card_type = isset($_POST['load_card_type']) ? sanitize_key(wp_unslash($_POST['load_card_type'])) : '';
+	$post_types = dci_sanitize_load_more_post_types(dci_safe_json_array_from_post('post_types'));
+	$url_query_params = dci_safe_json_array_from_post('query_params');
+	$additional_filter = dci_sanitize_load_more_additional_filter(dci_safe_json_array_from_post('additional_filter'));
 
-	$args = array(
-		's' => $_POST['search'],
-		'posts_per_page' => $_POST['post_count'] + $_POST['load_posts'],
-		'post_type'      => $post_types,
-		'meta_query' => array(array('key' => '_dci_notizia_data_pubblicazione', 'type' => 'NUMERIC')),
-		'orderby'        => '_dci_notizia_data_pubblicazione',
-	);
+	$post_count = isset($_POST['post_count']) ? absint($_POST['post_count']) : 0;
+	$load_posts = isset($_POST['load_posts']) ? absint($_POST['load_posts']) : 10;
+	$posts_per_page = max(1, min(100, $post_count + $load_posts));
+	$search = isset($_POST['search']) ? sanitize_text_field(wp_unslash($_POST['search'])) : '';
 
-	if ($post_types != "notizia") {
-		$args = array(
-			's' => $_POST['search'],
-			'posts_per_page' => $_POST['post_count'] + $_POST['load_posts'],
-			'post_type'      => $post_types,
-			'orderby' => 'post_title',
-			'order'   => 'ASC'
-		);
+	if (isset($url_query_params['post_types'])) {
+		$post_types = dci_sanitize_load_more_post_types($url_query_params['post_types']);
 	}
 
-	if (isset($url_query_params["post_terms"])) {
-		$taxquery = array(
+	$args = array(
+		's' => $search,
+		'posts_per_page' => $posts_per_page,
+		'post_type' => $post_types,
+		'post_status' => 'publish',
+		'orderby' => 'post_title',
+		'order' => 'ASC',
+	);
+
+	// Notizie: ordinamento per data di pubblicazione (commit 60371e2)
+	if ($post_types === array('notizia') && empty($additional_filter)) {
+		$args['meta_query'] = array(array('key' => '_dci_notizia_data_pubblicazione', 'type' => 'NUMERIC'));
+		$args['orderby'] = '_dci_notizia_data_pubblicazione';
+		$args['order'] = 'DESC';
+	}
+
+	if (isset($url_query_params['post_terms'])) {
+		$args['tax_query'] = array(
 			array(
 				'taxonomy' => 'argomenti',
 				'field' => 'id',
-				'terms' => $url_query_params["post_terms"]
+				'terms' => array_map('absint', (array) $url_query_params['post_terms']),
 			)
 		);
-
-		$args['tax_query'] = $taxquery;
 	}
-	if (isset($url_query_params["post_types"])) $args['post_type'] = $url_query_params["post_types"];
-	if (isset($url_query_params["s"])) $args['s'] = $url_query_params["s"];
-	if (isset($additional_filter)) $args = $args + $additional_filter;
+	if (isset($url_query_params['s']) && is_scalar($url_query_params['s'])) {
+		$args['s'] = sanitize_text_field((string) $url_query_params['s']);
+	}
+	$args = $args + $additional_filter;
 
-	// it is always better to use WP_Query but not here
-	$new_query = query_posts($args);
+	$new_query = new WP_Query($args);
 
 	$out = '';
-	if (have_posts()) :
+	if ($new_query->have_posts()) :
 
 		$i = 0;
-		// run the loop
-		while (have_posts()) : the_post();
+		while ($new_query->have_posts()) : $new_query->the_post();
 			$post = get_post();
 			++$i;
 
@@ -123,11 +182,10 @@ function load_more()
 
 	$res = array();
 	$res['response'] = $out;
-	$res['post_count'] = count($new_query);
-	if ($wp_query->found_posts == count($new_query)) {
+	$res['post_count'] = count($new_query->posts);
+	if ($new_query->found_posts <= count($new_query->posts)) {
 		$res['all_results'] = true;
 	}
-	$res = json_encode($res);
 	wp_reset_postdata();
-	die($res);
+	wp_send_json($res);
 }

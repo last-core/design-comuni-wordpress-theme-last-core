@@ -7,7 +7,8 @@ function dci_register_sedi_route()
 {
     register_rest_route('wp/v2', '/sedi/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_sedi_ufficio'
+        'callback' => 'dci_get_sedi_ufficio',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_sedi_route');
@@ -20,12 +21,24 @@ add_action('rest_api_init', 'dci_register_sedi_route');
 function dci_get_sedi_ufficio(WP_REST_Request $request)
 {
 
-    $params = $_GET;
+    $params = $request->get_params();
     if (array_key_exists('title', $params)) {
-        $ufficio  = get_page_by_title($params['title'], OBJECT, 'unita_organizzativa');
-        $id = $ufficio->ID;
-    } else if (array_key_exists('id', $params)) {
-        $id = $params['id'];
+        $title = sanitize_text_field($params['title']);
+        // get_page_by_title() è deprecata da WP 6.2: sostituita con WP_Query
+        $q = new WP_Query(array(
+            'post_type'      => 'unita_organizzativa',
+            'post_status'    => 'publish',
+            'title'          => $title,
+            'posts_per_page' => 1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+        ));
+        if (empty($q->posts)) {
+            return array();
+        }
+        $id = absint($q->posts[0]);
+    } elseif (array_key_exists('id', $params)) {
+        $id = absint($params['id']);
     }
 
     $sedi_ids = array();
@@ -86,7 +99,8 @@ function dci_register_servizi_ufficio_route()
 {
     register_rest_route('wp/v2', '/servizi/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_servizi_ufficio'
+        'callback' => 'dci_get_servizi_ufficio',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_servizi_ufficio_route');
@@ -99,12 +113,24 @@ add_action('rest_api_init', 'dci_register_servizi_ufficio_route');
 function dci_get_servizi_ufficio(WP_REST_Request $request)
 {
 
-    $params = $_GET;
+    $params = $request->get_params();
     if (array_key_exists('title', $params)) {
-        $ufficio  = get_page_by_title($params['title'], OBJECT, 'unita_organizzativa');
-        $id = $ufficio->ID;
-    } else if (array_key_exists('id', $params)) {
-        $id = $params['id'];
+        $title = sanitize_text_field($params['title']);
+        // get_page_by_title() è deprecata da WP 6.2: sostituita con WP_Query
+        $q = new WP_Query(array(
+            'post_type'      => 'unita_organizzativa',
+            'post_status'    => 'publish',
+            'title'          => $title,
+            'posts_per_page' => 1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+        ));
+        if (empty($q->posts)) {
+            return array();
+        }
+        $id = absint($q->posts[0]);
+    } elseif (array_key_exists('id', $params)) {
+        $id = absint($params['id']);
     }
 
     if (!isset($id)) {
@@ -137,7 +163,8 @@ function dci_register_servizi_featured_route()
 {
     register_rest_route('wp/v2', '/servizi/featured/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_servizi_featured'
+        'callback' => 'dci_get_servizi_featured',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_servizi_featured_route');
@@ -168,7 +195,8 @@ function dci_register_prenotazioni_date_route()
 {
     register_rest_route('wp/v2', '/prenotazioni/date/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_prenotazioni_date'
+        'callback' => 'dci_get_prenotazioni_date',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_prenotazioni_date_route');
@@ -180,14 +208,14 @@ add_action('rest_api_init', 'dci_register_prenotazioni_date_route');
  */
 function dci_get_prenotazioni_date(WP_REST_Request $request)
 {
-    $params = $_GET;
-    if (array_key_exists('month', $params)) {
-        $month  = $params['month'];
+    $params = $request->get_params();
+    if (array_key_exists('month', $params) && preg_match('/^\d{1,2}$/', (string) $params['month']) && (int) $params['month'] >= 1 && (int) $params['month'] <= 12) {
+        $month = sprintf('%02d', (int) $params['month']);
     }
     if (array_key_exists('office', $params)) {
-        $office_id = $params['office'];
+        $office_id = absint($params['office']);
     }
-    if (!isset($month) || $month == '' || !isset($office_id) || $office_id == '') {
+    if (!isset($month) || $month == '' || !isset($office_id) || !$office_id) {
         return array(
             "error" => array(
                 "code" =>  400,
@@ -237,7 +265,8 @@ function dci_register_prenotazioni_orari_route()
 {
     register_rest_route('wp/v2', '/prenotazioni/orari/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_prenotazioni_orari'
+        'callback' => 'dci_get_prenotazioni_orari',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_prenotazioni_orari_route');
@@ -250,15 +279,15 @@ add_action('rest_api_init', 'dci_register_prenotazioni_orari_route');
 function dci_get_prenotazioni_orari(WP_REST_Request $request)
 {
 
-    $params = $_GET;
-    if (array_key_exists('date', $params)) {
-        $date  = $params['date'];
+    $params = $request->get_params();
+    if (array_key_exists('date', $params) && is_scalar($params['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $params['date'])) {
+        $date  = (string) $params['date'];
     }
     if (array_key_exists('office', $params)) {
-        $office_id = $params['office'];
+        $office_id = absint($params['office']);
     }
 
-    if (!isset($date) || $date == '' || !isset($office_id) || $office_id == '') {
+    if (!isset($date) || $date == '' || !isset($office_id) || !$office_id) {
         return array(
             "error" => array(
                 "code" =>  400,
@@ -355,21 +384,45 @@ function dci_enqueue_dci_rating_script()
 add_action('wp_enqueue_scripts', 'dci_enqueue_dci_rating_script');
 
 /**
+ * sanitizza i parametri (già "unslashed") di una valutazione
+ */
+function dci_sanitize_rating_params($raw)
+{
+    $params = array();
+    foreach (array('title', 'star', 'radioResponse') as $key) {
+        if (isset($raw[$key]) && is_scalar($raw[$key])) {
+            $params[$key] = sanitize_text_field((string) $raw[$key]);
+        }
+    }
+    if (isset($params['star']) && $params['star'] !== 'null') {
+        $params['star'] = (string) min(5, absint($params['star']));
+    }
+    if (isset($raw['freeText']) && is_scalar($raw['freeText'])) {
+        $params['freeText'] = sanitize_textarea_field((string) $raw['freeText']);
+    }
+    if (isset($raw['page']) && is_scalar($raw['page'])) {
+        $params['page'] = $raw['page'] === 'null' ? 'null' : esc_url_raw((string) $raw['page']);
+    }
+    return $params;
+}
+
+/**
  * crea contenuto di tipo Rating
  */
 function dci_save_rating()
 {
 
-    $params = json_decode(json_encode($_POST), true);
+    $params = dci_sanitize_rating_params(wp_unslash($_POST));
+    $postId = 0;
 
     if ((array_key_exists("title", $params)) && ($params['title'] != null)) {
         $postId = wp_insert_post(array(
             'post_type' => 'rating',
-            'post_title' =>  $params['title']
+            'post_title' =>  wp_slash($params['title'])
         ));
     }
 
-    if ($postId == 0) {
+    if (!$postId || is_wp_error($postId)) {
         echo json_encode(array(
             "success" => false,
             "error" => array(
@@ -386,15 +439,15 @@ function dci_save_rating()
     }
 
     if (array_key_exists("radioResponse", $params) && $params['radioResponse'] != "null") {
-        update_post_meta($postId, '_dci_rating_risposta_chiusa',  $params['radioResponse']);
+        update_post_meta($postId, '_dci_rating_risposta_chiusa',  wp_slash($params['radioResponse']));
     }
 
     if (array_key_exists("freeText", $params) && $params['freeText'] != "null") {
-        update_post_meta($postId, '_dci_rating_risposta_aperta',  $params['freeText']);
+        update_post_meta($postId, '_dci_rating_risposta_aperta',  wp_slash($params['freeText']));
     }
 
     if (array_key_exists("page", $params) && $params['page'] != "null") {
-        update_post_meta($postId, '_dci_rating_url',  $params['page']);
+        update_post_meta($postId, '_dci_rating_url',  wp_slash($params['page']));
         wp_set_object_terms($postId, $params['page'], "page_urls");
     }
 
@@ -410,15 +463,17 @@ function dci_save_rating_rest(WP_REST_Request $request)
 {
 
     $params = json_decode($request->get_body(), true);
+    $params = dci_sanitize_rating_params(is_array($params) ? $params : array());
+    $postId = 0;
 
     if ((array_key_exists("title", $params)) && ($params['title'] != null)) {
         $postId = wp_insert_post(array(
             'post_type' => 'rating',
-            'post_title' =>  $params['title']
+            'post_title' =>  wp_slash($params['title'])
         ));
     }
 
-    if ($postId == 0) {
+    if (!$postId || is_wp_error($postId)) {
         return new WP_Error('client_error', "Oops, qualcosa è andato storto!", array('status' => 400));
     }
 
@@ -428,15 +483,15 @@ function dci_save_rating_rest(WP_REST_Request $request)
     }
 
     if (array_key_exists("radioResponse", $params) && $params['radioResponse'] != "null") {
-        update_post_meta($postId, '_dci_rating_risposta_chiusa',  $params['radioResponse']);
+        update_post_meta($postId, '_dci_rating_risposta_chiusa',  wp_slash($params['radioResponse']));
     }
 
     if (array_key_exists("freeText", $params) && $params['freeText'] != "null") {
-        update_post_meta($postId, '_dci_rating_risposta_aperta',  $params['freeText']);
+        update_post_meta($postId, '_dci_rating_risposta_aperta',  wp_slash($params['freeText']));
     }
 
     if (array_key_exists("page", $params) && $params['page'] != "null") {
-        update_post_meta($postId, '_dci_rating_url',  $params['page']);
+        update_post_meta($postId, '_dci_rating_url',  wp_slash($params['page']));
         wp_set_object_terms($postId, $params['page'], "page_urls");
     }
 
@@ -453,7 +508,8 @@ function dci_register_rating_route()
 {
     register_rest_route('wp/v2', '/rating/', array(
         'methods' => 'POST',
-        'callback' => 'dci_save_rating_rest'
+        'callback' => 'dci_save_rating_rest',
+        'permission_callback' => '__return_true',
     ));
 }
 add_action('rest_api_init', 'dci_register_rating_route');
@@ -465,13 +521,33 @@ add_action('rest_api_init', 'dci_register_rating_route');
 function dci_save_richiesta_assistenza()
 {
 
-    $params = json_decode(json_encode($_POST), true);
+    $raw = wp_unslash($_POST);
+    $params = array();
+    foreach (array('nome', 'cognome', 'servizio', 'categoria_servizio') as $key) {
+        if (isset($raw[$key]) && is_scalar($raw[$key])) {
+            $params[$key] = sanitize_text_field((string) $raw[$key]);
+        }
+    }
+    if (isset($raw['email']) && is_scalar($raw['email'])) {
+        $params['email'] = sanitize_email((string) $raw['email']);
+    }
+    if (isset($raw['dettagli']) && is_scalar($raw['dettagli'])) {
+        $params['dettagli'] = sanitize_textarea_field((string) $raw['dettagli']);
+    }
+    if (isset($raw['title']) && is_scalar($raw['title'])) {
+        $params['title'] = sanitize_text_field((string) $raw['title']);
+    }
+    if (isset($params['categoria_servizio']) && $params['categoria_servizio'] !== 'null') {
+        $params['categoria_servizio'] = (string) absint($params['categoria_servizio']);
+    }
 
     date_default_timezone_set('Europe/Rome');
     $start = date('Y-m-d H:i:s');
     $timestamp = date_create($start, new DateTimeZone('Z'))->format('Y-m-d\TH:i:s.ve');
 
-    if (array_key_exists("nome", $params) && array_key_exists("cognome", $params) && array_key_exists("email", $params) && array_key_exists("servizio", $params)) {
+    $postId = 0;
+    $ticket_title = '';
+    if (array_key_exists("nome", $params) && array_key_exists("cognome", $params) && array_key_exists("email", $params) && is_email($params['email']) && array_key_exists("servizio", $params)) {
         $ticket_title = 'ticket_' . $timestamp;
         $postId = wp_insert_post(array(
             'post_type' => 'richiesta_assistenza',
@@ -479,7 +555,7 @@ function dci_save_richiesta_assistenza()
         ));
     }
 
-    if ($postId == 0) {
+    if (!$postId || is_wp_error($postId)) {
         echo json_encode(array(
             "success" => false,
             "error" => array(
@@ -491,32 +567,34 @@ function dci_save_richiesta_assistenza()
     }
 
     if (array_key_exists("nome", $params) && $params['nome'] != "null") {
-        update_post_meta($postId, '_dci_richiesta_assistenza_nome',  $params['nome']);
+        update_post_meta($postId, '_dci_richiesta_assistenza_nome',  wp_slash($params['nome']));
     }
 
     if (array_key_exists("cognome", $params) && $params['cognome'] != "null") {
-        update_post_meta($postId, '_dci_richiesta_assistenza_cognome',  $params['cognome']);
+        update_post_meta($postId, '_dci_richiesta_assistenza_cognome',  wp_slash($params['cognome']));
     }
 
     if (array_key_exists("email", $params) && $params['email'] != "null") {
-        update_post_meta($postId, '_dci_richiesta_assistenza_email',  $params['email']);
+        update_post_meta($postId, '_dci_richiesta_assistenza_email',  wp_slash($params['email']));
     }
 
     if (array_key_exists("categoria_servizio", $params) && $params['categoria_servizio'] != "null") {
-        $categoria = get_term_by('term_id', $params['categoria_servizio'], 'categorie_servizio');
-        update_post_meta($postId, '_dci_richiesta_assistenza_categoria_servizio', $categoria->name);
+        $categoria = get_term_by('term_id', absint($params['categoria_servizio']), 'categorie_servizio');
+        if ($categoria) {
+            update_post_meta($postId, '_dci_richiesta_assistenza_categoria_servizio', wp_slash($categoria->name));
+        }
     }
 
     if (array_key_exists("servizio", $params) && $params['servizio'] != "null") {
-        update_post_meta($postId, '_dci_richiesta_assistenza_servizio',  $params['servizio']);
+        update_post_meta($postId, '_dci_richiesta_assistenza_servizio',  wp_slash($params['servizio']));
     }
 
     if (array_key_exists("dettagli", $params) && $params['dettagli'] != "null") {
-        update_post_meta($postId, '_dci_richiesta_assistenza_dettagli',  $params['dettagli']);
+        update_post_meta($postId, '_dci_richiesta_assistenza_dettagli',  wp_slash($params['dettagli']));
     }
 
     $email_assistenza = dci_get_option('email_assistenza', 'assistenza');
-    $body_user = "Gentile {$params['cognome']} {$params['nome']} la sua richiesta d'assistenza è stata correttamente inviata.";
+    $body_user = "Gentile " . esc_html($params['cognome']) . " " . esc_html($params['nome']) . " la sua richiesta d'assistenza è stata correttamente inviata.";
     $body_admin = "Gentile gestore, è stata inoltrata una nuova richiesta di assistenza, di seguente i dati: <br>";
     $body_admin .= "<ul>";
     $labels = array(
@@ -534,11 +612,13 @@ function dci_save_richiesta_assistenza()
             case 'privacyChecked':
                 break;
             case 'categoria_servizio':
-                $category_name = get_term($value)->name;
-                $body_admin .= "<li><strong>{$labels[$key]}:</strong> {$category_name}</li>";
+                $category_term = get_term(absint($value), 'categorie_servizio');
+                $category_name = ($category_term && !is_wp_error($category_term)) ? $category_term->name : '';
+                $body_admin .= "<li><strong>{$labels[$key]}:</strong> " . esc_html($category_name) . "</li>";
                 break;
             default:
-                $body_admin .= "<li><strong>{$labels[$key]}:</strong> {$value}</li>";
+                if (!isset($labels[$key])) break;
+                $body_admin .= "<li><strong>{$labels[$key]}:</strong> " . esc_html($value) . "</li>";
                 break;
         }
     }
@@ -566,17 +646,73 @@ add_action("wp_ajax_nopriv_save_richiesta_assistenza", "dci_save_richiesta_assis
 function dci_save_appuntamento()
 {
 
-    $params = json_decode(json_encode($_POST), true);
+    $raw = wp_unslash($_POST);
+    $params = array();
+    foreach (array('name', 'surname', 'telefono') as $key) {
+        if (isset($raw[$key]) && is_scalar($raw[$key])) {
+            $params[$key] = sanitize_text_field((string) $raw[$key]);
+        }
+    }
+    if (isset($raw['email']) && is_scalar($raw['email'])) {
+        $params['email'] = sanitize_email((string) $raw['email']);
+    }
+    if (isset($raw['moreDetails']) && is_scalar($raw['moreDetails'])) {
+        $params['moreDetails'] = sanitize_textarea_field((string) $raw['moreDetails']);
+    }
+    if (isset($raw['privacy']) && is_scalar($raw['privacy'])) {
+        $params['privacy'] = sanitize_text_field((string) $raw['privacy']);
+    }
+    // oggetti JSON: office {id,name}, appointment {startDate,endDate}, service {name}
+    $office_obj = $appointment_obj = $service_obj = array();
+    if (isset($raw['office']) && is_string($raw['office']) && $raw['office'] != "null") {
+        $o = json_decode($raw['office'], true);
+        if (is_array($o)) {
+            $office_obj = array(
+                'id' => isset($o['id']) && is_scalar($o['id']) ? absint($o['id']) : 0,
+                'name' => isset($o['name']) && is_scalar($o['name']) ? sanitize_text_field((string) $o['name']) : '',
+            );
+            $params['office'] = 'ok';
+        }
+    }
+    if (isset($raw['appointment']) && is_string($raw['appointment']) && $raw['appointment'] != "null") {
+        $a = json_decode($raw['appointment'], true);
+        if (is_array($a)) {
+            $appointment_obj = array(
+                'startDate' => isset($a['startDate']) && is_scalar($a['startDate']) ? sanitize_text_field((string) $a['startDate']) : '',
+                'endDate' => isset($a['endDate']) && is_scalar($a['endDate']) ? sanitize_text_field((string) $a['endDate']) : '',
+            );
+            $params['appointment'] = 'ok';
+        }
+    }
+    if (isset($raw['service']) && is_string($raw['service']) && $raw['service'] != "null") {
+        $sv = json_decode($raw['service'], true);
+        if (is_array($sv)) {
+            $service_obj = array(
+                'name' => isset($sv['name']) && is_scalar($sv['name']) ? sanitize_text_field((string) $sv['name']) : '',
+            );
+            $params['service'] = 'ok';
+        }
+    }
 
     date_default_timezone_set('Europe/Rome');
     $data = date('Y-m-d\TH:i:s');
+    $postId = 0;
+    $startDateF = $endDateF = '';
+    $ufficio_email = $testo_email = null;
 
     if (array_key_exists("name", $params) && array_key_exists("privacy", $params) && array_key_exists("email", $params) &&  array_key_exists("surname", $params) && array_key_exists("moreDetails", $params) && array_key_exists("service", $params)  && array_key_exists("office", $params) && $params['office'] != "null" && array_key_exists("appointment", $params)) {
-        $office_obj = json_decode(stripslashes($params['office']), true);
         $office_id = $office_obj['id'];
-        $appointment_obj = json_decode(stripslashes($params['appointment']), true);
         $startDate = $appointment_obj['startDate'];
         $endDate = $appointment_obj['endDate'];
+        if (!$office_id || !is_email($params['email']) || !DateTime::createFromFormat('Y-m-d\\TH:i', $startDate) || !DateTime::createFromFormat('Y-m-d\\TH:i', $endDate)) {
+            wp_send_json_error(array(
+                "success" => false,
+                "error" => array(
+                    "message" => "Oops, qualcosa è andato storto!",
+                ),
+            ), 400);
+            wp_die();
+        }
 
         $max_per_appuntamento = dci_get_meta("max_per_appuntamento", '_dci_unita_organizzativa_', $office_id) || 1;
 
@@ -602,11 +738,11 @@ function dci_save_appuntamento()
 
         $postId = wp_insert_post(array(
             'post_type' => 'appuntamento',
-            'post_title' =>  $appuntamento_title
+            'post_title' =>  wp_slash($appuntamento_title)
         ));
     }
 
-    if ($postId == 0) {
+    if (!$postId || is_wp_error($postId)) {
         wp_send_json_error(array(
             "success" => false,
             "error" => array(
@@ -620,29 +756,26 @@ function dci_save_appuntamento()
     update_post_meta($postId, '_dci_appuntamento_data_ora_prenotazione',  $data);
 
     if (array_key_exists("telefono", $params) && $params['telefono'] != "null") {
-        update_post_meta($postId, '_dci_appuntamento_telefono_richiedente',  $params['telefono']);
+        update_post_meta($postId, '_dci_appuntamento_telefono_richiedente',  wp_slash($params['telefono']));
     }
 
     if (array_key_exists("email", $params) && $params['email'] != "null") {
-        update_post_meta($postId, '_dci_appuntamento_email_richiedente',  $params['email']);
+        update_post_meta($postId, '_dci_appuntamento_email_richiedente',  wp_slash($params['email']));
     }
 
     if (array_key_exists("moreDetails", $params) && $params['moreDetails'] != "null") {
-        update_post_meta($postId, '_dci_appuntamento_dettaglio_richiesta',  $params['moreDetails']);
+        update_post_meta($postId, '_dci_appuntamento_dettaglio_richiesta',  wp_slash($params['moreDetails']));
     }
 
     if (array_key_exists("service", $params) && $params['service'] != "null") {
-        $service_obj = json_decode(stripslashes($params['service']), true);
-        //$service_id = $service_obj['id'];
-        update_post_meta($postId, '_dci_appuntamento_servizio', $service_obj['name']);
+        update_post_meta($postId, '_dci_appuntamento_servizio', wp_slash($service_obj['name']));
     }
 
     if (array_key_exists("office", $params) && $params['office'] != "null") {
-        $office_obj = json_decode(stripslashes($params['office']), true);
         $office_id = $office_obj['id'];
         $ufficio_email = dci_get_meta("email_prenotazione", "_dci_unita_organizzativa_", $office_id);
         $testo_email = dci_get_meta("testo_email_prenotazione", "_dci_unita_organizzativa_", $office_id);
-        update_post_meta($postId, '_dci_appuntamento_unita_organizzativa', $office_obj['name']);
+        update_post_meta($postId, '_dci_appuntamento_unita_organizzativa', wp_slash($office_obj['name']));
         update_post_meta($postId, '_dci_appuntamento_unita_organizzativa_id', $office_id);
     }
 
@@ -657,7 +790,7 @@ function dci_save_appuntamento()
     }
 
     $email_assistenza = dci_get_option('email_assistenza', 'assistenza');
-    $body_user = "Gentile {$params['surname']} {$params['name']} il suo appuntamento è confermato per {$startDateF}.";
+    $body_user = "Gentile " . esc_html($params['surname']) . " " . esc_html($params['name']) . " il suo appuntamento è confermato per {$startDateF}.";
     if ($testo_email) {
         $body_user .= "<br>";
         $body_user .= $testo_email;
@@ -681,16 +814,17 @@ function dci_save_appuntamento()
             case 'place':
                 break;
             case 'service':
-                $body_admin .= "<li><strong>{$labels[$key]}:</strong> {$service_obj['name']}</li>";
+                $body_admin .= "<li><strong>{$labels[$key]}:</strong> " . esc_html($service_obj['name']) . "</li>";
                 break;
             case 'office':
-                $body_admin .= "<li><strong>{$labels[$key]}:</strong> {$office_obj['name']}</li>";
+                $body_admin .= "<li><strong>{$labels[$key]}:</strong> " . esc_html($office_obj['name']) . "</li>";
                 break;
             case 'appointment':
                 $body_admin .= "<li>Appuntamento:</li><ul><li><strong>Inizio:</strong>{$startDateF}</li><li><strong>Fine:</strong>{$endDateF}</li></ul>";
                 break;
             default:
-                $body_admin .= "<li><strong>{$labels[$key]}:</strong> {$value}</li>";
+                if (!isset($labels[$key])) break;
+                $body_admin .= "<li><strong>{$labels[$key]}:</strong> " . esc_html($value) . "</li>";
                 break;
         }
     }
@@ -728,13 +862,16 @@ function dci_export_ratings()
 {
     $prefix = '_dci_rating_';
     if (isset($_GET['export-rating-csv'])) {
+        if (!current_user_can('edit_posts')) {
+            wp_die(esc_html__('Non hai i permessi per eseguire questa operazione.'), '', array('response' => 403));
+        }
         $args = array(
             'post_type' => 'rating',
             'post_status' => array('publish', 'pending', 'draft', 'auto-draft', 'future', 'private', 'inherit', 'trash')
         );
 
         if (isset($_GET['post'])) {
-            $args['post__in'] = $_GET['post'];
+            $args['post__in'] = array_map('absint', (array) $_GET['post']);
         } else {
             $args['posts_per_page'] = -1;
         }
@@ -762,7 +899,7 @@ function dci_export_ratings()
                 $totale_stelle += $stelle;
             }
             fputcsv($file, array(), ';');
-            fputcsv($file, array('Media stelle', $totale_stelle / $count), ';');
+            fputcsv($file, array('Media stelle', $count ? $totale_stelle / $count : 0), ';');
             exit();
         }
     }
