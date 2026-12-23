@@ -35,7 +35,7 @@ $posts = $the_query->posts;
                         <div class="form-group autocomplete-wrapper mb-2 mb-lg-4">
                             <div class="input-group">
                                 <label for="autocomplete-two" class="visually-hidden">Cerca una parola chiave</label>
-                                <input type="search" class="autocomplete form-control" placeholder="Cerca una parola chiave" id="autocomplete-two" name="search" value="<?php echo $query; ?>" data-bs-autocomplete="[]" />
+                                <input type="search" class="autocomplete form-control" placeholder="Cerca una parola chiave" id="autocomplete-two" name="search" value="<?php echo esc_attr($query); ?>" data-bs-autocomplete="[]" />
                                 <div class="input-group-append">
                                     <button class="btn btn-primary" type="submit" id="button-3">
                                         Invio

@@ -177,7 +177,7 @@ for ($i = 0; $i < 12; $i++) {
                             <label for="form-details" class="visually-hidden">
                                 Aggiungi ulteriori dettagli
                             </label>
-                            <textarea class="text-area" id="form-details" rows="2"></textarea>
+                            <textarea class="form-control text-area" id="form-details" rows="2"></textarea>
                             <span class="label">
                                 Inserire massimo 200 caratteri
                             </span>

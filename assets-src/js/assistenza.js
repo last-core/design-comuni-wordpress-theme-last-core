@@ -16,6 +16,11 @@
       }
     }
   
+    function decodeHtmlEntities(str) {
+      const parser = new DOMParser();
+      return parser.parseFromString(str, "text/html").documentElement.textContent;
+    }
+
     async function postNode() {
       try {
         // NOTE: form validation at the html level
@@ -23,7 +28,9 @@
         const cognome = $wrapper.querySelector('[name="surname"]').value;
         const email = $wrapper.querySelector('[name="email"]').value;
         const categoria_servizio = $wrapper.querySelector("#category").value;
-        const servizio = $wrapper.querySelector("#service").value;
+        const servizio = decodeHtmlEntities(
+          $wrapper.querySelector("#service").value
+        );
         const dettagli = $wrapper.querySelector("#description").value;
         const privacyChecked = $wrapper.querySelector("#privacy").checked;
   
@@ -114,8 +121,9 @@
         for (servizio of servizi) {
           const title = servizio?.title?.rendered;
           const option = document.createElement("option");
-          option.value = title;
-          option.text = title;
+          const decoded = decodeHtmlEntities(title);
+          option.value = decoded;
+          option.text = decoded;
           select_servizio.add(option);
         }
   
