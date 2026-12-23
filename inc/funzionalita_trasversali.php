@@ -237,30 +237,28 @@ function dci_get_prenotazioni_date(WP_REST_Request $request)
     }, array()) : [];
     $giorni_chiusura = dci_get_meta("giorni_chiusura", '_dci_unita_organizzativa_', $office_id);
     $giorni_minimo_anticipo = dci_get_meta("giorni_minimo_anticipo", '_dci_unita_organizzativa_', $office_id);
-    $giorni_minimo_anticipo = is_numeric($giorni_minimo_anticipo) ? $giorni_minimo_anticipo : 1;
+    $giorni_minimo_anticipo = is_numeric($giorni_minimo_anticipo) ? absint($giorni_minimo_anticipo) : 1;
     $giorni_chiusura = is_array($giorni_chiusura) ? array_map(function ($a) {
         return $a['giorno_chiusura'];
     }, $giorni_chiusura) : [];
-    $_start_date = new DateTime();
-    $_start_date->add(new DateInterval('P' . $giorni_minimo_anticipo . 'D'));
-    $cur_month = date('m', $_start_date->getTimestamp());
-    $start_date = $cur_month == $month ? date('d', $_start_date->getTimestamp()) : '01';
 
-    if ($cur_month <= $month) {
-        $year = intval(date('Y'));
-    } else {
-        $year = intval(date('Y')) + 1;
-    }
+    // The booking form offers the current month and the next 11 (see template-parts/prenotazione/content.php),
+    // so a month earlier than today's belongs to next year. The year comes from today, not from the first
+    // bookable day: a minimum notice that crosses into another month must not shift the year.
+    $timezone = wp_timezone();
+    $today = new DateTimeImmutable('today', $timezone);
+    $year = (int) $today->format('Y') + ((int) $month < (int) $today->format('n') ? 1 : 0);
+    $first_bookable = $today->modify('+' . $giorni_minimo_anticipo . ' days');
+    $month_start = new DateTimeImmutable($year . '-' . $month . '-01', $timezone);
+    $month_end = $month_start->modify('last day of this month');
+    $start = $first_bookable > $month_start ? $first_bookable : $month_start;
 
-    $end_date = date('t', strtotime($year . '-' . $month . '-' . $start_date));
-
-    $dates =
-        new DatePeriod(
-            new DateTime($year . '-' . $month . '-' . $start_date),
-            new DateInterval('P1D'),
-            new DateTime($year . '-' . $month . '-' . $end_date)
-        );
     $res = array();
+    if ($start > $month_end) {
+        return $res;
+    }
+    // the end of a DatePeriod is exclusive: stop the day after the last day of the month
+    $dates = new DatePeriod($start, new DateInterval('P1D'), $month_end->modify('+1 day'));
     foreach ($dates as $date) {
         if (!in_array($date->format('N'), $giorni_apertura)) continue;
         if (in_array($date->format('d-m-Y'), $giorni_chiusura)) continue;

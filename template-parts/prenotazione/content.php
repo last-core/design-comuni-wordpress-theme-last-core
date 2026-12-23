@@ -15,7 +15,7 @@ $uffici = get_posts(array(
 ));
 
 $months = array();
-$currentMonth = intval(date('m'));
+$currentMonth = intval(wp_date('n')); // site timezone, same clock as the prenotazioni/date REST route
 
 for ($i = 0; $i < 12; $i++) {
     array_push($months, $currentMonth);
