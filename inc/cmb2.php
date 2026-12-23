@@ -17,6 +17,37 @@ require 'lib/cmb2-field-type-font-awesome/iconselect.php';
 add_filter( 'pw_cmb2_field_select2_asset_path', function ($var){return get_template_directory_uri().'/inc/lib/cmb-field-select2-master';});
 require 'lib/cmb-field-select2-master/cmb-field-select2.php';
 
+/**
+ * Sanitizza i campi HTML di CMB2 su dati senza slash.
+ *
+ * CMB2 passa a wp_kses_post() il valore ancora con gli slash di $_POST.
+ * Da WordPress 7.2 wp_kses() usa la HTML API e non toglie più gli slash, quindi
+ * gli attributi diventano class="&quot;x&quot;" e href perde il protocollo.
+ * Togliamo gli slash, sanitizziamo e li rimettiamo, perché update_metadata()
+ * e le options di CMB2 li tolgono di nuovo al salvataggio.
+ *
+ * Da rimuovere quando CMB2 rilascia la correzione (CMB2/CMB2#1591, PR #1592).
+ *
+ * @param mixed $override Valore di override di altri filtri.
+ * @param mixed $value    Valore inviato dal form, con gli slash.
+ * @return mixed
+ */
+function dci_cmb2_sanitize_kses_unslashed( $override, $value ) {
+    if ( null !== $override ) {
+        return $override;
+    }
+
+    $clean = static function ( $v ) {
+        return null === $v ? '' : wp_slash( wp_kses_post( wp_unslash( $v ) ) );
+    };
+
+    return is_array( $value ) ? array_map( $clean, $value ) : $clean( $value );
+}
+foreach ( array( 'wysiwyg', 'textarea_small', 'oembed' ) as $dci_cmb2_html_type ) {
+    add_filter( "cmb2_sanitize_{$dci_cmb2_html_type}", 'dci_cmb2_sanitize_kses_unslashed', 10, 2 );
+}
+unset( $dci_cmb2_html_type );
+
 //Opzioni per i campi select dei metabox cmb2
 
 /**
