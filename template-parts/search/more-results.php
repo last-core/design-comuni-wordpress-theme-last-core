@@ -9,7 +9,8 @@ if (!$label) $label = 'Carica altri risultati';
 if (!$label_no_more) $label_no_more = 'Nessun altro risultato';
 if (!$classes) $classes = 'btn btn-outline-primary pt-15 pb-15 pl-90 pr-90 mb-30 mb-lg-50 full-mb text-button';
 
-$_GET_sanitized = array_map( 'sanitize_text_field', $_GET );
+// map_deep keeps array params (post_types[], post_terms[]) that the search filters send.
+$_GET_sanitized = map_deep( $_GET, 'sanitize_text_field' );
 $query_params = json_encode($_GET_sanitized);
 $additional_filter = json_encode($additional_filter);
 

@@ -24,6 +24,10 @@ function dci_get_sedi_ufficio(WP_REST_Request $request)
     $params = $request->get_params();
     if (array_key_exists('title', $params)) {
         $title = sanitize_text_field($params['title']);
+        if ($title === '') {
+            // WP_Query ignores an empty 'title' and would return the first UO
+            return array();
+        }
         // get_page_by_title() è deprecata da WP 6.2: sostituita con WP_Query
         $q = new WP_Query(array(
             'post_type'      => 'unita_organizzativa',
@@ -116,6 +120,10 @@ function dci_get_servizi_ufficio(WP_REST_Request $request)
     $params = $request->get_params();
     if (array_key_exists('title', $params)) {
         $title = sanitize_text_field($params['title']);
+        if ($title === '') {
+            // WP_Query ignores an empty 'title' and would return the first UO
+            return array();
+        }
         // get_page_by_title() è deprecata da WP 6.2: sostituita con WP_Query
         $q = new WP_Query(array(
             'post_type'      => 'unita_organizzativa',

@@ -6,6 +6,8 @@
 
     //Per selezionare i contenuti in evidenza tramite configurazione
     $contenuti_evidenza = dci_get_option('contenuti_evidenziati','novita');
+    // the options page stores [""] when the list is cleared: keep only existing posts
+    $contenuti_evidenza = is_array($contenuti_evidenza) ? array_values(array_filter($contenuti_evidenza, function ($id) { return $id && get_post($id); })) : array();
 
     if (is_array($contenuti_evidenza) && count($contenuti_evidenza)) {
 ?>
