@@ -48,7 +48,7 @@ if(count($argomenti)) {
                             <ul class="link-list card-body__list">
                             <?php foreach (array_slice($amministrazione, 0, 4) as $item) { ?>
                               <li>
-                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                               </li>
                             <?php } ?>
                             <?php if (count($amministrazione) > 4) { ?>
@@ -63,7 +63,7 @@ if(count($argomenti)) {
                                   <ul class="collapse" id="collapseExample">
                                   <?php foreach (array_slice($amministrazione, 4) as $item) { ?>
                                   <li>
-                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                                   </li>
                                   <?php } ?>
                                   </ul>
@@ -91,7 +91,7 @@ if(count($argomenti)) {
                             <ul class="link-list card-body__list">
                             <?php foreach (array_slice($servizi, 0, 4) as $item) { ?>
                               <li>
-                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                               </li>
                             <?php } ?>
                             <?php if (count($servizi) > 4) { ?>
@@ -106,7 +106,7 @@ if(count($argomenti)) {
                                   <ul class="collapse" id="collapseExample2">
                                   <?php foreach (array_slice($servizi, 4) as $item) { ?>
                                   <li>
-                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                                   </li>
                                   <?php } ?>
                                   </ul>
@@ -134,7 +134,7 @@ if(count($argomenti)) {
                             <ul class="link-list card-body__list">
                             <?php foreach (array_slice($documenti, 0, 4) as $item) { ?>
                               <li>
-                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                               </li>
                             <?php } ?>
                             <?php if (count($documenti) > 4) { ?>
@@ -149,7 +149,7 @@ if(count($argomenti)) {
                                   <ul class="collapse" id="collapseExample3">
                                   <?php foreach (array_slice($documenti, 4) as $item) { ?>
                                   <li>
-                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                                   </li>
                                   <?php } ?>
                                   </ul>
@@ -177,7 +177,7 @@ if(count($argomenti)) {
                             <ul class="link-list card-body__list">
                             <?php foreach (array_slice($notizie, 0, 4) as $item) { ?>
                               <li>
-                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                              <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                               </li>
                             <?php } ?>
                             <?php if (count($notizie) > 4) { ?>
@@ -192,7 +192,7 @@ if(count($argomenti)) {
                                   <ul class="collapse" id="collapseExample4">
                                   <?php foreach (array_slice($notizie, 4) as $item) { ?>
                                   <li>
-                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo $item->post_title; ?></span></a>
+                                    <a class="list-item px-0" href="<?php echo get_permalink($item->ID); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span></a>
                                   </li>
                                   <?php } ?>
                                   </ul>

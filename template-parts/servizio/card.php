@@ -27,7 +27,7 @@ if($servizio->post_status == "publish") {
                 <?php } ?>
                 <div class="card-body p-0 my-2">
                 <h3 class="green-title-big t-primary mb-8">
-                    <a class="text-decoration-none" href="<?php echo get_permalink($servizio->ID); ?>" data-element="service-link"><?php echo $servizio->post_title; ?></a>
+                    <a class="text-decoration-none" href="<?php echo get_permalink($servizio->ID); ?>" data-element="service-link"><?php echo esc_html(get_the_title($servizio)); ?></a>
                 </h3>
                 <p class="text-paragraph">
                     <?php echo $descrizione_breve; ?>

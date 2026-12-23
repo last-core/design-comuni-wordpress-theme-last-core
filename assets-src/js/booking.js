@@ -1,3 +1,12 @@
+/* REST titles/addresses may hold HTML entities or markup: render them as text */
+function plainText(str) {
+  return new DOMParser().parseFromString(String(str ?? ""), "text/html").documentElement.textContent;
+}
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+const asText = (str) => escapeHtml(plainText(str));
+
 //show green border on selected card
 function borderCardRadio() {
   var cardsRadio = document.querySelectorAll(".radio-card");
@@ -207,14 +216,14 @@ officeSelect.addEventListener("change", () => {
                     class="radio-input"
                     name="beneficiaries"
                     type="radio"
-                    id=${place?.ID}
-                    value='${JSON.stringify(reducedPlace)}'
-                    onclick="saveAnswerById('place', ${place?.ID}, ${() =>
+                    id="${Number(place?.ID)}"
+                    value="${escapeHtml(JSON.stringify(reducedPlace))}"
+                    onclick="saveAnswerById('place', ${Number(place?.ID)}, ${() =>
               setSelectedPlace()})"
                     />
-                    <label for=${place?.ID}>
+                    <label for="${Number(place?.ID)}">
                     <h3 class="big-title mb-0 pb-0">
-                        ${place?.post_title}
+                        ${asText(place?.post_title)}
                     </h3></label
                     >
                 </div>
@@ -223,7 +232,7 @@ officeSelect.addEventListener("change", () => {
                 <div class="info-wrapper">
                   <span class="info-wrapper__label">Indirizzo</span>
                   <p class="info-wrapper__value">
-                  ${place?.indirizzo}
+                  ${asText(place?.indirizzo)}
                   </p>
                 </div>
                 <div class="info-wrapper">
@@ -252,13 +261,13 @@ officeSelect.addEventListener("change", () => {
           '<option selected="selected" value="">Seleziona opzione</option>';
           for (const service of data) {
             document.querySelector("#motivo-appuntamento").innerHTML += `
-            <option value="${service?.ID}">${service?.post_title}</option>
+            <option value="${Number(service?.ID)}">${asText(service?.post_title)}</option>
             `;
           }
         } else {
           const service = data.find((p) => p.post_name === servizio);
           document.querySelector("#motivo-appuntamento").innerHTML += `
-          <option value="${service?.ID}">${service?.post_title}</option>
+          <option value="${Number(service?.ID)}">${asText(service?.post_title)}</option>
           `;
           serviceChange();
         }
@@ -377,7 +386,7 @@ const setSelectedPlace = () => {
       class="card-header border-bottom border-light p-0 mb-0 d-flex justify-content-between d-flex justify-content-end"
       >
       <h3 class="title-large-semi-bold mb-3">
-        ${place?.nome}
+        ${asText(place?.nome)}
       </h3>
       </div>
 
@@ -386,7 +395,7 @@ const setSelectedPlace = () => {
           <div class="text-paragraph-small">Indirizzo</div>
           <div class="border-light">
           <p class="data-text">
-            ${place?.indirizzo}
+            ${asText(place?.indirizzo)}
           </p>
           </div>
       </div>
@@ -474,17 +483,17 @@ const getHour = () => {
 
 const setReviews = () => {
   //set all values
-  document.getElementById("review-office").innerHTML = answers?.office?.name;
-  document.getElementById("review-place").innerHTML = answers?.place?.nome;
-  document.getElementById("review-date").innerHTML = getDay();
-  document.getElementById("review-hour").innerHTML = `${getHour()[0]} - ${getHour()[1]
+  document.getElementById("review-office").textContent = answers?.office?.name;
+  document.getElementById("review-place").textContent = plainText(answers?.place?.nome);
+  document.getElementById("review-date").textContent = getDay();
+  document.getElementById("review-hour").textContent = `${getHour()[0]} - ${getHour()[1]
     }`;
-  document.getElementById("review-service").innerHTML = answers?.service?.name;
-  document.getElementById("review-details").innerHTML = answers?.moreDetails;
-  document.getElementById("review-name").innerHTML = answers?.name;
-  document.getElementById("review-surname").innerHTML = answers?.surname;
-  document.getElementById("review-telefono").innerHTML = answers?.telefono;
-  document.getElementById("review-email").innerHTML = answers?.email;
+  document.getElementById("review-service").textContent = answers?.service?.name;
+  document.getElementById("review-details").textContent = answers?.moreDetails;
+  document.getElementById("review-name").textContent = answers?.name;
+  document.getElementById("review-surname").textContent = answers?.surname;
+  document.getElementById("review-telefono").textContent = answers?.telefono;
+  document.getElementById("review-email").textContent = answers?.email;
 };
 
 /* Check mandatory fields */
@@ -550,7 +559,7 @@ async function successFeedback() {
       >${answers?.office?.name}</a
     >  
   `;
-  document.getElementById("address-recap").innerHTML = answers?.place?.nome;
+  document.getElementById("address-recap").textContent = plainText(answers?.place?.nome);
 
   // show final step
   document.getElementById("form-steps").classList.add("d-none");

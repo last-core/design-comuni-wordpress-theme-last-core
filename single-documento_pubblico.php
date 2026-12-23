@@ -266,7 +266,7 @@ get_header();
                         <h3>Ufficio responsabile</h3>
                         <div class="row">
                             <div class="col-12 col-sm-8">
-                                <?php foreach ($ufficio_responsabile as $uo_id) {
+                                <?php foreach (array_filter((array) $ufficio_responsabile) as $uo_id) {
                                     $with_border = true;
                                     get_template_part("template-parts/unita-organizzativa/card");
                                 } ?>

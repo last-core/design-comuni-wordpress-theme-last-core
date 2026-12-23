@@ -4,12 +4,18 @@
     /* the API returns an array with the services names or an empty array, but eventual errors aren't blocking */
     async function getServices(categoria) {
       try {
-        const res = await fetch(
-          `${window.wpRestApi}wp/v2/servizi${
-            !!categoria ? `?categorie_servizio=${categoria}` : ""
-          }`
-        );
-        const servizi = await res.json();
+        // REST returns 10 items by default: ask for the max and follow the pages
+        const servizi = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const params = new URLSearchParams({ per_page: 100, page });
+          if (categoria) params.set("categorie_servizio", categoria);
+          const res = await fetch(`${window.wpRestApi}wp/v2/servizi?${params}`);
+          servizi.push(...(await res.json()));
+          totalPages = parseInt(res.headers.get("X-WP-TotalPages"), 10) || 1;
+          page++;
+        } while (page <= totalPages);
         return servizi;
       } catch (e) {
         console.error(e);

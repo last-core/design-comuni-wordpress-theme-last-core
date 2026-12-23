@@ -1144,14 +1144,15 @@ function dci_contains_element_with($array, $key, $value)
 if (!function_exists("dci_get_img")) {
     function dci_get_img($url, $classes = '')
     {
-        $img_post = get_post(attachment_url_to_postid($url));
-        $image_alt = get_post_meta($img_post->ID, '_wp_attachment_image_alt', true);
-        $image_title = get_the_title($img_post->ID);
+        if (!$url) return; // get_post(0) would fall back to the current post
+        $attachment_id = attachment_url_to_postid($url);
+        $image_alt = $attachment_id ? get_post_meta($attachment_id, '_wp_attachment_image_alt', true) : '';
+        $image_title = $attachment_id ? get_the_title($attachment_id) : '';
 
-        $img = '<img src="' . $url . '" ';
-        if ($classes) $img .= 'class="' . $classes . '" ';
-        if ($image_alt) $img .= 'alt="' . $image_alt . '" ';
-        if ($image_title) $img .= 'title="' . $image_title . '" ';
+        $img = '<img src="' . esc_url($url) . '" ';
+        if ($classes) $img .= 'class="' . esc_attr($classes) . '" ';
+        if ($image_alt) $img .= 'alt="' . esc_attr($image_alt) . '" ';
+        if ($image_title) $img .= 'title="' . esc_attr(wp_strip_all_tags($image_title)) . '" ';
         $img .= '/>';
 
         echo $img;

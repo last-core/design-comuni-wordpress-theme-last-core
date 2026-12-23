@@ -519,6 +519,13 @@ function dci_create_page_template($name, $slug, $template, $parent_id = '', $con
         if (!empty($new_page_template)) {
             update_post_meta($new_page_id, '_wp_page_template', $new_page_template);
         }
+    } elseif (!empty($new_page_template)) {
+        // Older activations stored template labels ("Eventi.php") that don't exist on
+        // case-sensitive filesystems: repair only templates that point to a missing file.
+        $current = get_post_meta($page_check->ID, '_wp_page_template', true);
+        if ($current && $current !== 'default' && !locate_template($current)) {
+            update_post_meta($page_check->ID, '_wp_page_template', $new_page_template);
+        }
     }
     return $new_page_id;
 }

@@ -3,9 +3,12 @@ global $post;
 
 $description = dci_get_meta('descrizione_breve');
 $arrdata = dci_get_data_pubblicazione_arr("data_pubblicazione", '_dci_notizia_', $post->ID);
-$monthName = date_i18n('M', mktime(0, 0, 0, $arrdata[1], 10));
+// items without a publication date or a news type must not break the card
+if (!is_array($arrdata) || count($arrdata) < 3) $arrdata = array('', '', '');
+$monthName = $arrdata[1] ? date_i18n('M', mktime(0, 0, 0, (int) $arrdata[1], 10)) : '';
 $img = dci_get_meta('immagine');
-$tipo = get_the_terms($post->term_id, 'tipi_notizia')[0];
+$tipi = get_the_terms($post->ID, 'tipi_notizia');
+$tipo = (is_array($tipi) && !empty($tipi)) ? $tipi[0] : null;
 if ($img) {
 ?>
   <div class="col-md-6 col-xl-4">
@@ -22,13 +25,15 @@ if ($img) {
 
         <div class="card-body">
           <div class="category-top">
-            <a class="category text-decoration-none" href="<?php echo get_term_link($tipo->term_id); ?>">
-              <?php echo strtoupper($tipo->name); ?>
+            <?php if ($tipo) { ?>
+            <a class="category text-decoration-none" href="<?php echo esc_url(get_term_link($tipo)); ?>">
+              <?php echo esc_html(strtoupper($tipo->name)); ?>
             </a>
+            <?php } ?>
             <span class="data"><?php echo $arrdata[0] . ' ' . strtoupper($monthName) . ' ' . $arrdata[2] ?></span>
           </div>
           <a class="text-decoration-none" href="<?php echo get_permalink(); ?>">
-            <h3 class="card-title"><?php echo the_title(); ?></h3>
+            <h3 class="card-title"><?php echo esc_html(get_the_title()); ?></h3>
           </a>
           <p class="card-text text-secondary">
             <?php echo $description; ?>
@@ -46,13 +51,15 @@ if ($img) {
           <div class="col-12 order-1 order-md-2">
             <div class="card-body card-img-none rounded-top">
               <div class="category-top">
-                <a class="category text-decoration-none" href="<?php echo get_term_link($tipo->term_id); ?>">
-                  <?php echo strtoupper($tipo->name); ?>
+                <?php if ($tipo) { ?>
+                <a class="category text-decoration-none" href="<?php echo esc_url(get_term_link($tipo)); ?>">
+                  <?php echo esc_html(strtoupper($tipo->name)); ?>
                 </a>
+                <?php } ?>
                 <span class=" data"><?php echo $arrdata[0] . ' ' . strtoupper($monthName) . ' ' . $arrdata[2] ?></span>
               </div>
               <a class="text-decoration-none" href="<?php echo get_permalink(); ?>">
-                <h3 class="card-title"><?php echo the_title(); ?></h3>
+                <h3 class="card-title"><?php echo esc_html(get_the_title()); ?></h3>
               </a>
               <p class="card-text text-secondary">
                 <?php echo $description; ?>

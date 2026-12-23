@@ -37,7 +37,7 @@ $tipi_luogo = get_the_terms($post->ID,'tipi_luogo');
                         href="<?php echo get_permalink($post->ID); ?>"
                         data-element="live-category-link"
                     >
-                        <?php echo $post->post_title ?>
+                        <?php echo esc_html(get_the_title($post)); ?>
                     </a>
                 </h3>
                 <p class="card-text text-secondary pb-3">
@@ -45,7 +45,7 @@ $tipi_luogo = get_the_terms($post->ID,'tipi_luogo');
                 </p>
                 <a class="read-more t-primary text-uppercase"
                     href="<?php echo get_permalink($post->ID); ?>"
-                    aria-label="Leggi di più sulla pagina di <?php echo $post->post_title ?>"
+                    aria-label="Leggi di più sulla pagina di <?php echo esc_attr(wp_strip_all_tags(get_the_title($post))); ?>"
                 >
                     <span class="text">Leggi di più</span>
                     <span class="visually-hidden"></span>

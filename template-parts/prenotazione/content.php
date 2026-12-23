@@ -1,12 +1,14 @@
 <?php
-if($_GET["servizio"]){
+$servizio_slug = isset($_GET["servizio"]) && is_string($_GET["servizio"]) ? sanitize_title(wp_unslash($_GET["servizio"])) : "";
+$_servizio = array();
+if ($servizio_slug) {
     $_servizio = get_posts(array(
-        "name" => $_GET["servizio"],
+        "name" => $servizio_slug,
         'posts_per_page' => 1,
         'post_type' => 'servizio'
     ));
 }
-$servizio = $_GET["servizio"] && count($_servizio) > 0 ? $_servizio[0] : null;
+$servizio = count($_servizio) > 0 ? $_servizio[0] : null;
 $uffici = get_posts(array(
     'posts_per_page' => -1,
     'post_type' => 'unita_organizzativa'
@@ -30,7 +32,7 @@ for ($i = 0; $i < 12; $i++) {
             <div class="col-12 col-lg-8 px-40 px-lg-80">
                 <p class="text-paragraph mb-lg-4">
                     <?php
-                    echo $nome_comune; ?> gestisce i dati personali forniti e liberamente comunicati sulla base dell’articolo 13
+                    echo esc_html(dci_get_option("nome_comune")); ?> gestisce i dati personali forniti e liberamente comunicati sulla base dell’articolo 13
                     del Regolamento (UE) 2016/679 General data protection regulation (Gdpr) e degli articoli 13 e successive
                     modifiche e integrazione del decreto legislativo (di seguito d.lgs) 267/2000 (Testo unico enti locali).
                 </p>
@@ -75,7 +77,7 @@ for ($i = 0; $i < 12; $i++) {
                                 $servizi_offerti = dci_get_meta("elenco_servizi_offerti", '_dci_unita_organizzativa_', $ufficio->ID);
                                 $prenota = dci_get_meta("prenota_appuntamento", '_dci_unita_organizzativa_', $ufficio->ID);
                                 if (is_array($servizi_offerti) && count($servizi_offerti) && $prenota && ($servizio === null || in_array($servizio->ID, $servizi_offerti))) {
-                                    echo '<option value="' . $ufficio->ID . '">' . $ufficio->post_title . '</option>';
+                                    echo '<option value="' . absint($ufficio->ID) . '">' . esc_html(get_the_title($ufficio)) . '</option>';
                                 }
                             } ?>
                         </select>
