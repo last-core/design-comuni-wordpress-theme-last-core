@@ -255,20 +255,35 @@ function add_menu_list_item_class($classes, $item, $args)
 }
 add_filter('nav_menu_css_class', 'add_menu_list_item_class', 1, 3);
 
+/**
+ * Top-level menu items without repeated links (same target and label).
+ * A menu whose items are stored or returned twice must not print every link twice.
+ */
+function dci_unique_top_menu_items($menu_items)
+{
+    $items = array();
+    $seen = array();
+    foreach ((array) $menu_items as $index => $item) {
+        if ($item->menu_item_parent != 0) {
+            continue;
+        }
+        $key = $item->type . '|' . $item->object . '|' . $item->object_id . '|' . $item->url . '|' . $item->title;
+        if (isset($seen[$key])) {
+            continue;
+        }
+        $seen[$key] = true;
+        $items[$index] = $item; // keep the original key so callers can filter by it
+    }
+    return $items;
+}
+
 function max_nav_items($sorted_menu_items, $args)
 {
     if (property_exists($args, 'li_slice')) {
         $slice = $args->li_slice;
-        $items = array();
-        foreach ($sorted_menu_items as $item) {
-            if ($item->menu_item_parent != 0) {
-                continue;
-            }
-            $items[] = $item;
-        }
-        $items = array_slice($items, $slice[0], $slice[1]);
+        $keep = array_slice(dci_unique_top_menu_items($sorted_menu_items), $slice[0], $slice[1] - $slice[0], true);
         foreach ($sorted_menu_items as $key => $one_item) {
-            if ($one_item->menu_item_parent == 0 && !in_array($one_item, $items)) {
+            if ($one_item->menu_item_parent == 0 && !isset($keep[$key])) {
                 unset($sorted_menu_items[$key]);
             }
         }

@@ -50,7 +50,8 @@
                     if ( has_nav_menu( $location ) ) { 
                         $theme_locations = get_nav_menu_locations();
                         $menu = get_term( $theme_locations[$location], 'nav_menu' );
-                        $menu_count = $menu->count;
+                        // split on the links actually shown, not the term count (which includes repeated items)
+                        $menu_count = count(dci_unique_top_menu_items(wp_get_nav_menu_items($menu->term_id)));
                     ?>
                         <h3 class="footer-heading-title">
                             <?php echo wp_get_nav_menu_name($location); ?>
