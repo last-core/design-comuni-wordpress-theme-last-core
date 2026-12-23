@@ -17,8 +17,10 @@
 				items      : 'li:not(.select2-search--inline)',
 				tolerance  : 'pointer',
 				stop       : function () {
+					// Select2 >= 4.0.6 keeps choice data in its own cache, not in jQuery.data().
+					var Utils = $.fn.select2.amd.require('select2/utils');
 					$($(ul).find('.select2-selection__choice').get().reverse()).each(function () {
-						var id = $(this).data('data').id;
+						var id = (Utils.GetData(this, 'data') || $(this).data('data')).id;
 						var option = select.find('option[value="' + id + '"]')[0];
 						$(select).prepend(option);
 					});

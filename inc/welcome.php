@@ -75,6 +75,7 @@ echo '<div class="wrap manuale">';
 
         $body    = $response['body']; // use the content
         $Parsedown = new Parsedown();
+        $Parsedown->setSafeMode(true);
         echo $Parsedown->text($body);
 
     }
